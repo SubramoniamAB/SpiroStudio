@@ -1,0 +1,35 @@
+name: Build SpiroStudio
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+          - os: windows-latest
+            platform: win32
+          - os: macos-latest
+            platform: darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build -- ${{ matrix.platform }}-x64 ${{ matrix.platform }}-arm64
+      - shell: bash
+        run: |
+          for folder in dist/SpiroStudio-*; do
+            tar -czf "$folder.tar.gz" -C dist "$(basename "$folder")"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpiroStudio-${{ matrix.platform }}
+          path: dist/*.tar.gz
+          if-no-files-found: error

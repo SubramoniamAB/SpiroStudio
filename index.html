@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' blob: data:">
+<title>SpiroStudio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060c18;color:#e3eaf7;font:14px system-ui;min-width:980px}header,footer,.row,nav{display:flex;align-items:center;gap:10px}header{height:64px;padding:0 18px;border-bottom:1px solid #31405b;background:#0c1426}strong{font:27px Georgia;color:#ffd483;margin-right:22px}button,input,select{font:inherit;color:inherit;background:#0c1629;border:1px solid #334564;padding:9px;border-radius:6px;min-width:0}button,select,input[type=range]{cursor:pointer}button:hover,button.active{background:#393682;border-color:#918afb}button.gold{background:linear-gradient(#ffe2a0,#e7af50);color:#241905;font-weight:bold}.push{margin-left:auto}main{display:grid;grid-template-columns:clamp(235px,21vw,320px) 1fr clamp(245px,22vw,330px);gap:8px;padding:8px;height:calc(100vh - 90px);min-height:615px}aside,section{background:#101b30;border:1px solid #293b57;border-radius:9px;overflow:auto}aside{padding:16px}h3{font-size:15px;margin:2px 0 15px}label{display:block;margin:14px 0 6px}input,select{width:100%}input[type=range]{accent-color:#f3c674;padding:0;margin:0}output,small,footer{color:#a7bad6;font-variant-numeric:tabular-nums}output{float:right;color:#ffda92}hr{border:0;border-top:1px solid #30425e;margin:20px 0}section{display:flex;flex-direction:column}.paper{flex:1;position:relative;background:#070f20}canvas{width:100%;height:100%;position:absolute}.bar{position:absolute;inset:12px 12px auto;display:flex;gap:6px}.row{padding:10px}nav button,.row button{flex:1}#samples button{padding:3px;background:#070f20}svg{display:block;width:100%}#colors button{height:32px}footer{padding:0 14px;font-size:12px}dialog{background:#111e35;border:1px solid #46597a;color:white;border-radius:12px;width:540px}dialog::backdrop{background:#020514bc}#saved button{margin:5px}input[type=color]{height:42px}button:disabled{opacity:.45;cursor:default}
+#documentation{width:min(900px,92vw);max-width:92vw}#manual{width:100%;border:0;height:62vh;margin-top:16px}#assistance{max-width:660px}#assistance button{white-space:nowrap}header{overflow:auto}header button{white-space:nowrap}header strong{margin-right:0}#guides{white-space:nowrap}
+</style>
+<style>
+#hub{width:min(1180px,96vw);max-width:96vw;height:92vh;padding:26px}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+#tiles button{text-align:left;padding:12px}
+#tiles svg{background:#070f20;border-radius:6px;height:170px;margin-bottom:10px}
+#hub h2{font:28px Georgia;color:#ffda92;margin:6px 0 18px}
+#reference{max-width:100%;max-height:34vh;display:block;margin:auto}
+#coach{position:fixed;bottom:30px;right:calc(50% - 137px);width:275px;padding:14px;background:#182744;border:1px solid #ffcd78;border-radius:10px;box-shadow:0 8px 28px #0009}
+#coach button{padding:6px}
+.focused{outline:2px solid #ffc66a;outline-offset:3px}
+#coach p{line-height:1.5}
+#hub .row{padding:10px 0}
+</style>
+<dialog id="hub"><button style="float:right" onclick="hub.close()">Resume designer ×</button>
+<h2>SpiroStudio</h2><button style="float:right" onclick="openHelp()">Help &amp; About</button>
+<div class="row" id="routes"><button onclick="route(0)">▦　Templates</button><button onclick="route(1)">＋　Create new</button><button onclick="route(2)">✧　From inspiration</button><button onclick="hub.close();walk(0)">Guide me</button></div>
+<p><button onclick="hub.close();gallery()">My projects</button> <button onclick="projectInput.click()">Open .spiro file</button> <span id="loadMessage"></span></p><div id="filters"><div class="row"><input type="search" id="query" placeholder="Search patterns or number of lobes" oninput="populate()"><select id="family" onchange="populate()"><option>All collections</option></select><small id="number" style="white-space:nowrap"></small></div></div>
+<div id="inspire" hidden><p><b>Browse categories</b> · Choose a recipe below or use your own photo. Place the subject in the centre for a better symmetry estimate.</p>
+<div class="row"><select aria-label="Inspiration category" id="category" onchange="filterSubjects()"></select><select aria-label="Inspiration recipe" id="subject" onchange="chooseSource()"><option>Sunflower</option><option>Snowflake</option><option>Seashell</option><option>Rose window</option><option>Woven textile</option></select><button onclick="photo.click()">Choose my image</button><input hidden type="file" accept="image/*" id="photo" aria-label="Reference photo"></div>
+<canvas id="reference" width="200" height="200" style="display:none"></canvas>
+<div class="row"><div id="chips" style="display:flex;gap:4px;flex:1"></div><label for="petals">Repeats</label><input style="width:80px" type="number" min="3" max="32" id="petals" onchange="variations()"><button onclick="variations()">New variations</button></div><p id="hint"></p></div>
+<p id="instruction"></p><div id="tiles"></div><p id="more"></p>
+</dialog>
+<dialog id="assistance"><button style="float:right" onclick="assistance.close()">Close ×</button>
+<h2 id="recipeName"></h2><p>How would you like to finish this pattern?</p>
+<div class="row"><button onclick="openChoice('manual')">Design it myself</button><button onclick="openChoice('guide')">Guide me</button><button class="gold" onclick="openChoice('auto')">Design for me</button></div>
+<p><small>Automatic design adds a smaller, rotated layer in a complementary colour. You can undo it or keep editing.</small></p></dialog>
+<dialog id="documentation"><button style="float:right" onclick="documentation.close()">Close ×</button><h2>SpiroStudio</h2>
+<button onclick="manual.hidden=false;credits.hidden=true">Help centre</button> <button onclick="manual.hidden=true;credits.hidden=false">About SpiroStudio</button> <button onclick="documentation.close();if(hub.open)hub.close();walk(0)">Start walkthrough</button>
+<iframe id="manual" title="SpiroStudio handbook" src="help.html"></iframe>
+<div id="credits" hidden><img width="110" height="110" style="object-fit:cover;border-radius:50%;margin-top:20px" src="developer.webp" alt="Subramoniam AB"><h2>Subramoniam AB</h2><p>Developer · SpiroStudio 0.1.0</p><p>Design and animate mathematical patterns offline.</p><small>Built with Electron · Animated GIF encoding by Matt DesLauriers (gifenc)</small></div></dialog>
+<div id="coach" hidden></div>
+<input hidden id="projectInput" type="file" accept=".spiro,.json"><header><button onclick="route(0)">Templates</button><svg style="width:38px" viewBox="-50 -50 100 100" id="logo"></svg><strong>SpiroStudio</strong><button onclick="gallery()">▦　My projects</button><button class="active" onclick="full()">✎　Designer</button><button onclick="showMotion()">▷　Motion</button><button class="push" onclick="route(1)">＋ New</button><button onclick="route(2)">Inspire</button><button onclick="walk(0)">Guide me</button><button class="gold" onclick="exportsBox.showModal()">⇩　Export</button><button onclick="openHelp()" title="Help and About · F1">Help</button></header>
+<main><aside><h3>Pattern</h3><input id="titleBox" aria-label="Pattern name"><label for="machine">Drawing mechanism</label><select id="machine" onchange="changeMachine()"></select><label for="mode">Rolling gear</label><select id="mode"><option>Inside ring</option><option>Outside ring</option></select><label for="shape">Outline</label><select id="shape" onchange="current().shape=this.value;sync()"><option>Circle</option><option>Oval</option><option>Diamond</option><option>Rounded square</option><option>Flower</option></select><div id="geometry"></div><hr><button onclick="autoFinish()">Finish for me</button><hr><button onclick="autoFinish()">Finish for me</button><h3>Complete cycle</h3><div id="stats"></div><p><small>Change the tooth counts to discover new symmetries. Move the pen beyond the gear edge for wider loops.</small></p><button onclick="randomize()">⚄　Surprise me</button></aside>
+<section><div class="paper"><canvas id="art"></canvas><div class="bar"><button id="guides" title="Show the moving gear and pen. Press Play to watch." onclick="toggleGuide()">◎ Guides</button><button class="push" onclick="zoomBy(.8)">−</button><button id="fit" onclick="zoom=1;draw()">100%</button><button onclick="zoomBy(1.25)">＋</button></div></div>
+<div class="row"><button id="play" onclick="animateTrace()">▶</button><input aria-label="Trace progress" type="range" id="progress" min="0" max="1000" value="1000"><select style="width:84px" aria-label="Duration" id="duration"><option value="6">6 s</option><option value="12">12 s</option><option value="24">24 s</option></select><button id="loop" onclick="this.classList.toggle('active')">∞</button></div>
+<div class="row" id="samples"></div></section>
+<aside><nav><button class="active" onclick="tab(0)">Ink</button><button onclick="tab(1)">Layers</button><button onclick="tab(2)">Paper</button></nav><hr><div id="ink"><h3>Pen style</h3><label for="tone">Colour</label><input type="color" id="tone"><div class="row" id="colors"></div><div id="styleControls"></div></div><div id="layers" hidden></div><div id="paperPanel" hidden><label for="bg">Paper colour</label><input id="bg" type="color"></div><hr><h3>Composition</h3><div id="summary"></div><p><button onclick="duplicate()">＋ Duplicate layer</button></p><button class="gold" style="width:100%" onclick="save()">★ Save to My projects</button><p><small id="notice">Gallery saves in this browser.</small></p></aside></main>
+<footer><span id="draftStatus"></span>SpiroStudio　·　Desktop edition<span class="push">2D vector canvas</span></footer>
+<dialog id="box"><button style="float:right" onclick="box.close()">×</button><h3>My projects</h3><button onclick="projectInput.click()">Open project file</button> <button onclick="exportProject()">Download current project</button><p id="projectError"></p><div id="saved"></div></dialog>
+<dialog id="exportsBox"><button style="float:right" onclick="exportsBox.close()">×</button><h3>Export full composition</h3><button onclick="exportProject()">Editable .spiro</button> <button onclick="downloadArt('svg')">SVG · vector</button> <button onclick="downloadArt('png')">PNG · 2400 × 2400</button>
+<hr><h3>Entire drawing · WebM video</h3>
+<label for="order">Drawing order</label><select id="order"><option>Layer by layer</option><option>All layers together</option></select>
+<label for="seconds">Drawing time</label><select id="seconds"><option value="6">6 seconds</option><option value="12">12 seconds</option><option value="24">24 seconds</option><option value="60">60 seconds</option></select>
+<p>1080 × 1080 · 30 fps target · 1 second on the finished design</p>
+<label for="gifSize">Animated GIF size</label><select id="gifSize"><option>480</option><option>720</option></select>
+<p><button id="gifBtn" onclick="exportGif()">Export animated GIF</button></p><button class="gold" id="recordBtn" onclick="recordDrawing()">Export video</button><p id="recordStatus" role="status"></p></dialog>
+<script>
+const palette=['#65efff','#ffae70','#e58aff','#ff6897','#ffe29b','#8e95ff']
+const presets=[['Aurora',96,35,88],['Flare',84,48,118],['Iris',100,57,64],['Bloom',72,42,96],['Orbit',90,39,135],['Silk',120,77,93],['Halo',96,68,52],['Clover',80,30,110]]
+let stack,index,zoom=1,guide=false,frame
+const current=()=>stack[index]
+function layer(i){let [name,R,r,d]=presets[i];return {name,R,r,d,machine:'Rolling gear',size:100,shape:'Circle',angle:0,width:1.2,opacity:85,tone:palette[i%6],mode:0}}
+function controls(parent,rows){
+ for(let [key,labelText,min,max,step] of rows){
+ parent.insertAdjacentHTML('beforeend',`<label for="${key}">${labelText}<output id="${key}Value"></output></label><input type="range" id="${key}" min="${min}" max="${max}" step="${step}">`)
+ let field=document.getElementById(key)
+ field.oninput=()=>{current()[key]=+field.value;sync()}
+ }}
+controls(geometry,[['size','Size (%)',10,100,1],['R','Ring teeth',24,160,1],['r','Gear teeth',1,159,1],['d','Pen offset (%)',0,150,1],['angle','Rotation (°)',0,360,1]])
+controls(styleControls,[['width','Line width',.4,6,.1],['opacity','Opacity (%)',5,100,1]])
+const gcd=(a,b)=>b?gcd(b,a%b):a
+function curve(l,f=1){
+ if(l.machine&&l.machine!=='Rolling gear')return customCurve(l,f)
+ let {R,r,d,angle,mode}=l,s=mode?1:-1,a=R+s*r,b=r*d/100,n=2*Math.PI*r/gcd(R,r),steps=Math.ceil(n*Math.max(1,a/r)*24),points=[]
+ for(let i=0;i<=Math.ceil(steps*f);i++){
+ let t=n*Math.min(i/steps,f),u=t+angle*Math.PI/180,v=s*a/r*t+angle*Math.PI/180
+ let x=a*Math.cos(u)-s*b*Math.cos(v),y=a*Math.sin(u)-s*b*Math.sin(v)
+ let radius=Math.hypot(x,y),theta=Math.atan2(y,x),factor=l.size/(a+b)
+ if(l.shape==='Oval')y*=.65
+ if(l.shape==='Diamond'&&radius)factor*=radius/(Math.abs(x)+Math.abs(y))
+ if(l.shape==='Rounded square'&&radius)factor*=radius/Math.hypot(x*x,y*y)**.5*.84
+ if(l.shape==='Flower')factor*=.78+.22*Math.cos(6*theta)
+ points.push([x*factor,y*factor])}
+ return {points,a,b,u:n*f+angle*Math.PI/180}
+}
+function gearScale(l){return l.size/(l.R+(l.mode?l.r:-l.r)+l.r*l.d/100)}
+function extent(){return 100}
+function render(c,size,f,show,z,sequential=false){
+ c.fillStyle=bg.value;c.fillRect(0,0,c.canvas.width,c.canvas.height)
+ c.translate(c.canvas.width/2,c.canvas.height/2)
+ let scale=.425*size*z/(show?Math.max(100,current().R*gearScale(current())):extent(stack));c.scale(scale,scale)
+ stack.forEach((l,i)=>{
+ let fraction=sequential?Math.min(1,f*stack.length-i):f
+ if(fraction<0)return
+ let {points,a,u}=curve(l,fraction)
+ c.beginPath();for(let p of points)c.lineTo(...p)
+ c.strokeStyle=l.tone;c.globalAlpha=l.opacity/100;c.lineWidth=l.width*size/800/scale;c.stroke();c.globalAlpha=1
+ if(show&&i===index&&(!l.machine||l.machine==='Rolling gear')){
+ c.strokeStyle='#ffffff99';c.lineWidth=1/scale
+ drawGear(c,l,a,u,points.at(-1),scale)
+ }
+ })
+}
+function draw(){
+ art.width=art.clientWidth*devicePixelRatio;art.height=art.clientHeight*devicePixelRatio
+ render(art.getContext('2d'),Math.min(art.width,art.height),progress.value/1000,guide,zoom)
+ fit.textContent=Math.round(zoom*100)+'%'
+}
+function sync(){
+ let l=current();l.r=Math.min(l.r,l.R-1);document.getElementById('r').max=l.R-1
+ for(let key of ['size','R','r','d','angle','width','opacity','tone']){
+ document.getElementById(key).value=l[key]
+ let out=document.getElementById(key+'Value');if(out)out.value=l[key]}
+ machine.value=l.machine||'Rolling gear'
+ mode.disabled=machine.selectedIndex!==0
+ document.querySelector('label[for="R"]').firstChild.textContent=mode.disabled?'Frequency A':'Ring teeth'
+ document.querySelector('label[for="r"]').firstChild.textContent=mode.disabled?'Frequency B':'Gear teeth'
+ shape.value=l.shape;mode.selectedIndex=l.mode
+ stats.textContent=l.R/gcd(l.R,l.r)+' lobes · '+l.r/gcd(l.R,l.r)+' revolutions'
+ if(mode.disabled)stats.textContent=machine.value+' · '+l.R/gcd(l.R,l.r)+' : '+l.r/gcd(l.R,l.r)
+ summary.textContent=stack.length+' layer(s) · Editing '+l.name
+ layers.replaceChildren()
+ stack.forEach((item,i)=>{let btn=document.createElement('button');btn.textContent=item.name;btn.style.color=item.tone;btn.className=i===index?'active':'';btn.onclick=()=>{index=i;sync()};layers.append(btn,document.createElement('p'))})
+ let del=document.createElement('button');del.textContent='Remove selected';del.disabled=stack.length===1;del.onclick=()=>{stack.splice(index,1);index=0;sync()};layers.append(del);checkpoint()
+ draw()
+}
+function start(i=0){if(!coach.hidden)closeCoach();beginDraft();stack=[layer(i)];index=0;titleBox.value=current().name;bg.value='#070f20';zoom=1;full();sync()}
+function duplicate(){stack.push({...current(),angle:(current().angle+15)%360,tone:palette[stack.length%6],name:'Layer '+(stack.length+1)});index=stack.length-1;tab(1);sync()}
+function tab(i){[ink,layers,paperPanel].forEach((el,j)=>{el.hidden=i!==j;document.querySelectorAll('nav button')[j].classList.toggle('active',i===j)})}
+function randomize(){current().r=1+Math.floor(Math.random()*(current().R-1));current().d=40+Math.floor(Math.random()*110);sync()}
+function toggleGuide(){
+ if(current().machine!=='Rolling gear'){openHelp();manual.src='help.html#curves';return}
+ guide=guides.classList.toggle('active');draw()}
+function zoomBy(k){zoom=Math.max(.25,Math.min(5,zoom*k));draw()}
+function stop(){cancelAnimationFrame(frame);frame=null;play.textContent='▶'}
+function full(){stop();progress.value=1000;draw()}
+function animateTrace(){
+ if(frame)return stop()
+ if(progress.value==1000)progress.value=0
+ play.textContent='Ⅱ'
+ let last=performance.now(),value=+progress.value
+ function tick(now){value+=(now-last)/duration.value;last=now
+ if(value>=1000){if(!loop.classList.contains('active'))return full();value%=1000}
+ progress.value=value;draw();frame=requestAnimationFrame(tick)}
+ frame=requestAnimationFrame(tick)
+}
+function showMotion(){full();animateTrace()}
+progress.oninput=()=>{stop();draw()}
+mode.onchange=()=>{current().mode=mode.selectedIndex;sync()}
+tone.oninput=()=>{current().tone=tone.value;sync()}
+bg.oninput=draw
+for(let color of palette){let btn=document.createElement('button');btn.style.background=color;btn.title=color;btn.onclick=()=>{current().tone=color;sync()};colors.append(btn)}
+function path(l){return 'M'+curve(l).points.map(p=>p.map(x=>x.toFixed(4)).join(',')).join('L')+'Z'}
+presets.forEach(([name],i)=>{
+ let l=layer(i),e=extent([l])*1.1,btn=document.createElement('button')
+ btn.title=name;btn.innerHTML=`<svg viewBox="${-e} ${-e} ${2*e} ${2*e}"><path d="${path(l)}" fill="none" stroke="${l.tone}" stroke-width="${e/60}"/></svg>`
+ btn.onclick=()=>start(i);samples.append(btn)})
+logo.innerHTML=samples.children[3].firstChild.innerHTML;logo.firstChild.setAttribute("stroke","#ffd483");logo.firstChild.setAttribute("stroke-width",5)
+logo.setAttribute('viewBox',samples.children[3].firstChild.getAttribute('viewBox'))
+function downloadArt(type){
+ let link=document.createElement('a');link.download=(titleBox.value||'Pattern')+'.'+type
+ if(type==='png'){let canvas=document.createElement('canvas');canvas.width=canvas.height=2400;render(canvas.getContext('2d'),2400,1,false,1);link.href=canvas.toDataURL()}
+ else{let e=extent(stack)/.85
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="${-e} ${-e} ${2*e} ${2*e}"><rect x="${-e}" y="${-e}" width="${2*e}" height="${2*e}" fill="${bg.value}"/>${stack.map(l=>`<path d="${path(l)}" stroke="${l.tone}" stroke-width="${l.width*e/400}" opacity="${l.opacity/100}" fill="none"/>`).join('')}</svg>`
+ link.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))}
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);exportsBox.close()
+}
+</script><script src="studio.js"></script><script src="projects.js"></script><script src="gifenc.js"></script><script src="features.js"></script><script>bootStudio();new ResizeObserver(draw).observe(art.parentElement)
+</script>
