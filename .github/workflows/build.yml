@@ -25,7 +25,10 @@ jobs:
       - run: npm run build -- ${{ matrix.platform }}-x64 ${{ matrix.platform }}-arm64
       - name: Verify desktop on Linux
         if: runner.os == 'Linux'
-        run: xvfb-run -a node smoke.cjs
+        run: |
+          sudo chown root:root dist/SpiroStudio-linux-x64/chrome-sandbox
+          sudo chmod 4755 dist/SpiroStudio-linux-x64/chrome-sandbox
+          DEBUG=pw:browser xvfb-run -a node smoke.cjs
       - name: Verify desktop on macOS and Windows
         if: runner.os != 'Linux'
         run: node smoke.cjs

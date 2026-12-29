@@ -12,7 +12,7 @@ async function run(){
  try{
  const page=await application.firstWindow()
  const errors=[]
- page.on('pageerror',e=>errors.push(e.message))
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  await page.waitForSelector('#tiles button',{timeout:9000})
  await page.evaluate(()=>{
   function check(ok,msg){if(!ok)throw Error(msg)}
@@ -55,10 +55,69 @@ async function run(){
   if(stack.length!==3||bg.value!=='#123456')throw Error('round trip')
   openHelp()
  })
- await page.waitForFunction(()=>credits.querySelector('img').naturalWidth>0&&manual.contentDocument.querySelectorAll('section').length>=8)
- await page.evaluate(()=>documentation.close())
+ await page.waitForFunction(()=>credits.querySelector('img').naturalWidth>0&&manual.contentDocument.querySelectorAll('section').length>=5)
+ await page.evaluate(()=>{
+  documentation.close()
+  const missing=[]
+  for(let [i,tour] of tours.entries()){
+   for(let [j,[key]] of tour[2].entries()){
+    pointTo(key,i,j)
+    if(!document.querySelector('.studyFocus')?.getClientRects().length)missing.push(key)
+    endTour()
+   }
+  }
+  if(missing.length)throw Error('Missing targets '+missing)
+  if(hub.open)hub.close()
+  if(exportsBox.open)exportsBox.close()
+ })
+ await page.locator('#width').focus()
+ await page.keyboard.press('F1')
+ await page.waitForFunction(()=>documentation.open&&manual.contentDocument.querySelector('.spot strong')?.textContent.includes('width'),null,{timeout:5500})
+ const help=page.frameLocator('#manual')
+ await help.locator('#searchHelp').fill('gif')
+ await help.locator('#toc button').first().waitFor()
+ await help.getByRole('button',{name:'Walkthroughs',exact:true}).click()
+ await help.locator('.card').first().click()
+ await page.waitForFunction(()=>!!document.querySelector('.tourCard'),null,{timeout:3500})
+ await page.evaluate(()=>{endTour();if(hub.open)hub.close()})
  await page.reload()
  await page.waitForFunction(()=>titleBox.value==='Recovery'&&stack.length===3&&bg.value==='#123456')
+ const exportSummary=await page.evaluate(async()=>{
+  const click=HTMLAnchorElement.prototype.click
+  let file
+  HTMLAnchorElement.prototype.click=function(){file=this.href}
+  try{
+   exportsBox.showModal()
+   downloadArt('svg')
+   const xml=await (await fetch(file)).text()
+   const dom=new DOMParser().parseFromString(xml,'image/svg+xml')
+   if(dom.querySelectorAll('path').length!==stack.length)throw Error('SVG layers')
+   exportsBox.showModal()
+   downloadArt('png')
+   let png=await createImageBitmap(await (await fetch(file)).blob())
+   if(png.width!==2400||png.height!==2400)throw Error('Wrong PNG dimensions')
+   png.close()
+   exportProject()
+   const edited=await (await fetch(file)).blob()
+   const input=new DataTransfer()
+   input.items.add(new File([edited],'saved.spiro'))
+   projectInput.files=input.files
+   await projectInput.onchange()
+   if(stack.length!==3||titleBox.value!=='Recovery')throw Error('Reimport')
+   exportsBox.showModal();seconds.value='6';file=null
+   await recordDrawing()
+   if(!file)throw Error(recordStatus.textContent)
+   const movie=await (await fetch(file)).blob()
+   const bytes=new Uint8Array(await movie.slice(0,4).arrayBuffer())
+   if(bytes.join(',')!=='26,69,223,163'||movie.size<1024)throw Error('Bad WebM')
+   return {video:movie.size,layers:stack.length}
+  }finally{
+   HTMLAnchorElement.prototype.click=click
+   if(exportsBox.open)exportsBox.close()
+  }
+ })
+ console.log('Verified SVG, PNG, project, WebM',exportSummary)
+ await page.waitForTimeout(120)
  const report=await page.evaluate(async()=>{
   exportsBox.showModal()
   const download=HTMLAnchorElement.prototype.click

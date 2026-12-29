@@ -4,6 +4,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#060c18;color:#e3eaf7;font:14px system-ui;min-width:980px}header,footer,.row,nav{display:flex;align-items:center;gap:10px}header{height:64px;padding:0 18px;border-bottom:1px solid #31405b;background:#0c1426}strong{font:27px Georgia;color:#ffd483;margin-right:22px}button,input,select{font:inherit;color:inherit;background:#0c1629;border:1px solid #334564;padding:9px;border-radius:6px;min-width:0}button,select,input[type=range]{cursor:pointer}button:hover,button.active{background:#393682;border-color:#918afb}button.gold{background:linear-gradient(#ffe2a0,#e7af50);color:#241905;font-weight:bold}.push{margin-left:auto}main{display:grid;grid-template-columns:clamp(235px,21vw,320px) 1fr clamp(245px,22vw,330px);gap:8px;padding:8px;height:calc(100vh - 90px);min-height:615px}aside,section{background:#101b30;border:1px solid #293b57;border-radius:9px;overflow:auto}aside{padding:16px}h3{font-size:15px;margin:2px 0 15px}label{display:block;margin:14px 0 6px}input,select{width:100%}input[type=range]{accent-color:#f3c674;padding:0;margin:0}output,small,footer{color:#a7bad6;font-variant-numeric:tabular-nums}output{float:right;color:#ffda92}hr{border:0;border-top:1px solid #30425e;margin:20px 0}section{display:flex;flex-direction:column}.paper{flex:1;position:relative;background:#070f20}canvas{width:100%;height:100%;position:absolute}.bar{position:absolute;inset:12px 12px auto;display:flex;gap:6px}.row{padding:10px}nav button,.row button{flex:1}#samples button{padding:3px;background:#070f20}svg{display:block;width:100%}#colors button{height:32px}footer{padding:0 14px;font-size:12px}dialog{background:#111e35;border:1px solid #46597a;color:white;border-radius:12px;width:540px}dialog::backdrop{background:#020514bc}#saved button{margin:5px}input[type=color]{height:42px}button:disabled{opacity:.45;cursor:default}
 #documentation{width:min(900px,92vw);max-width:92vw}#manual{width:100%;border:0;height:62vh;margin-top:16px}#assistance{max-width:660px}#assistance button{white-space:nowrap}header{overflow:auto}header button{white-space:nowrap}header strong{margin-right:0}#guides{white-space:nowrap}
+.studyFocus{outline:3px solid #ffcf6f!important;outline-offset:3px;box-shadow:0 0 14px #ffc76477}.tourCard{position:fixed;bottom:24px;max-width:360px;background:#162647;border:1px solid #fdcc75;border-radius:12px;padding:15px;z-index:30;box-shadow:0 6px 35px #0009}.tourCard h3{margin:5px 0}.tourCard button{margin:4px 4px 0 0;padding:6px}.tourCard small{color:#ffda8c}
+#documentation{max-width:96vw;width:min(1130px,94vw);max-height:95vh}#manual{height:69vh}
 </style>
 <style>
 #hub{width:min(1180px,96vw);max-width:96vw;height:92vh;padding:26px}
@@ -105,7 +107,9 @@ function draw(){
  fit.textContent=Math.round(zoom*100)+'%'
 }
 function sync(){
- let l=current();l.r=Math.min(l.r,l.R-1);document.getElementById('r').max=l.R-1
+ let l=current();
+ guides.classList.toggle('active',guide&&l.machine===mechanisms[0])
+l.r=Math.min(l.r,l.R-1);document.getElementById('r').max=l.R-1
  for(let key of ['size','R','r','d','angle','width','opacity','tone']){
  document.getElementById(key).value=l[key]
  let out=document.getElementById(key+'Value');if(out)out.value=l[key]}
@@ -127,7 +131,7 @@ function duplicate(){stack.push({...current(),angle:(current().angle+15)%360,ton
 function tab(i){[ink,layers,paperPanel].forEach((el,j)=>{el.hidden=i!==j;document.querySelectorAll('nav button')[j].classList.toggle('active',i===j)})}
 function randomize(){current().r=1+Math.floor(Math.random()*(current().R-1));current().d=40+Math.floor(Math.random()*110);sync()}
 function toggleGuide(){
- if(current().machine!=='Rolling gear'){openHelp();manual.src='help.html#curves';return}
+ if(current().machine!==mechanisms[0]){openHelp('curves');return}
  guide=guides.classList.toggle('active');draw()}
 function zoomBy(k){zoom=Math.max(.25,Math.min(5,zoom*k));draw()}
 function stop(){cancelAnimationFrame(frame);frame=null;play.textContent='▶'}
@@ -163,5 +167,5 @@ function downloadArt(type){
  link.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))}
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);exportsBox.close()
 }
-</script><script src="studio.js"></script><script src="projects.js"></script><script src="gifenc.js"></script><script src="features.js"></script><script>bootStudio();new ResizeObserver(draw).observe(art.parentElement)
+</script><script src="studio.js"></script><script src="projects.js"></script><script src="gifenc.js"></script><script src="features.js"></script><script src="handbook.js"></script><script src="support.js"></script><script>bootStudio();new ResizeObserver(draw).observe(art.parentElement)
 </script>

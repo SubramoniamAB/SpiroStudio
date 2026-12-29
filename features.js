@@ -24,13 +24,6 @@ function autoFinish(){
  undoAuto.onclick=()=>{closeCoach();restoreState(before)}
  keepAuto.onclick=()=>closeCoach()
 }
-function openHelp(){
- manual.src='help.html';manual.hidden=false;credits.hidden=true
- if(!documentation.open)documentation.showModal()
-}
-document.addEventListener('keydown',e=>{
- if(e.key==='F1'){e.preventDefault();openHelp()}
-})
 function drawGear(ctx,l,a,u,end,scale){
  const k=gearScale(l),x=a*Math.cos(u)*k,y=a*Math.sin(u)*k
  const theta=l.angle*Math.PI/180
